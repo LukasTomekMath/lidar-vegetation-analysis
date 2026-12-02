@@ -28,9 +28,9 @@ DATE_START, DATE_END = "2023-10-21", "2023-10-22"
 EXPAND_STEP_DAYS = 5                        # widen the date window by this much on each side per round (0 = never expand)
 MAX_EXPAND_DAYS = 30                        # stop after this many days on each side
 
-MAX_WORKERS = 4                             # pass 2 max parallel workers
+MAX_WORKERS = 1                             # pass 2 - max parallel workers
 
-LIMIT = None                                # None = all polygons
+LIMIT = 10                                # None = all polygons
 N_BEST = 1                                  # clearest scenes to extract per polygon
 MIN_COVERAGE = 0.90                         # polygon must be >= 90% covered by valid tile data
 MAX_CLOUD_PCT = 20                          # max % of INVALID_CLASSES in polygon
@@ -66,13 +66,16 @@ os.environ.update(
     AWS_VIRTUAL_HOSTING="FALSE",
     AWS_HTTPS="YES",
     GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR",
-    GDAL_HTTP_MAX_RETRY="10",      
-    GDAL_HTTP_RETRY_DELAY="3",
+    GDAL_HTTP_MAX_RETRY="15",      
+    GDAL_HTTP_RETRY_DELAY="5",
     VSI_CACHE="TRUE",                
+    CPL_VSIL_CURL_CHUNK_SIZE="524288",
+    GDAL_INGESTED_BYTES_AT_OPEN="262144",
     VSI_CACHE_SIZE="67108864",
     GDAL_CACHEMAX="1024",
     GDAL_HTTP_TIMEOUT="60",
-    GDAL_HTTP_CONNECTIONTIEOUT="20",
+    GDAL_HTTP_CONNECTTIMEOUT="20",
+    GDAL_HTTP_MERGE_CONSECUTIVE_RANGES="YES",
 )
 
 failures = []   # anything that still failed after retries
@@ -302,7 +305,8 @@ for n, (strips, reach) in enumerate(rounds):
     by_item = {k: g["poly_id"].tolist() for k, g in pairs.groupby("item_id")}
     print(f"  {len(new_scenes)} scenes, {len(pairs)} polygon-scene pairs")
 
-    results = [stats_for_item(i, by_item[i]) for i in by_item]
+    with ThreadPoolExecutor(max_workers=MAX_WORKERS) as ex:
+        results = list(ex.map(lambda i: stats_for_item(i, by_item[i]), by_item))
     rows = [r for rows_ in results for r in rows_]
     if rows:
         parts.append(pd.DataFrame(rows))
@@ -349,9 +353,11 @@ def extract_item(item_id, pbar):
     item = items_by_id[item_id]
     grp = sel_by_item[item_id]
     written = 0
+    bounds = gdf.geometry.bounds[["minx", "miny"]]
     with rasterio.Env():
         for res, keys in (("10m", BANDS_10M), ("20m", BANDS_20M)):
             todo = [r for r in grp.itertuples() if not out_path(r.name, r.date, res).exists()]
+            todo = sorted(todo, key=lambda r: tuple(bounds.loc[r.poly_id]))
             if not todo:
                 continue
             try:
