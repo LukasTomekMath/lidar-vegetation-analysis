@@ -91,6 +91,8 @@ inline Pixel makePixel(const RasterData& r10, const RasterData& r20, size_t i10,
         SENTINEL_BANDS_20M(X)
 #undef X
     }
-    
+
+    p.validateReflectance();
+
     return p;
 }
