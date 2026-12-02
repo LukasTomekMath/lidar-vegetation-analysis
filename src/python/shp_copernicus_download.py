@@ -18,6 +18,7 @@ from rasterio.mask import mask, raster_geometry_mask
 from shapely.geometry import box, shape
 from urllib3.util.retry import Retry
 from tqdm.auto import tqdm
+from concurrent.futures import ThreadPoolExecutor
 
 load_dotenv()
 
@@ -26,6 +27,8 @@ DATE_START, DATE_END = "2023-10-21", "2023-10-22"
 
 EXPAND_STEP_DAYS = 5                        # widen the date window by this much on each side per round (0 = never expand)
 MAX_EXPAND_DAYS = 30                        # stop after this many days on each side
+
+MAX_WORKERS = 4                             # pass 2 max parallel workers
 
 LIMIT = None                                # None = all polygons
 N_BEST = 1                                  # clearest scenes to extract per polygon
@@ -67,9 +70,18 @@ os.environ.update(
     GDAL_HTTP_RETRY_DELAY="3",
     VSI_CACHE="TRUE",                
     VSI_CACHE_SIZE="67108864",
+    GDAL_CACHEMAX="1024",
+    GDAL_HTTP_TIMEOUT="60",
+    GDAL_HTTP_CONNECTIONTIEOUT="20",
 )
 
 failures = []   # anything that still failed after retries
+
+def refl_offset(item):
+    v = item.properties.get("processing:version") or item.properties.get("s2:processing_baseline")
+    if v:
+        return -0.1 if float(v) >= 4 else 0.0
+    return -0.1 if item.datetime.date() >= date(2022, 1, 25) else 0.0
 
 def safe(s):
     """Replace characters that are illegal in file names."""
@@ -364,12 +376,19 @@ def extract_item(item_id, pbar):
                         print(f"  FAILED {r.name} ({res}): {str(e)[:90]}")
                         continue
 
+                    nodata = stack == 0
+                    refl = stack.astype("float32") * 1e-4 + refl_offset(item)
+                    if "SCL_20m" in keys:
+                        refl[-1] = stack[-1]
+                    refl[nodata] = np.nan
+                    stack = refl
+
                     path = out_path(r.name, r.date, res)
                     tmp = path.with_suffix(".tmp")      # write then rename, so a crash never leaves a half file
                     with rasterio.open(
                         tmp, "w", driver="GTiff",
                         height=stack.shape[1], width=stack.shape[2], count=stack.shape[0],
-                        dtype=stack.dtype, crs=crs, transform=tr, compress="deflate", nodata=0,
+                        dtype=stack.dtype, crs=crs, transform=tr, compress="deflate", predictor=3, nodata=np.nan,
                     ) as dst:
                         dst.write(stack)
                         dst.descriptions = tuple(k.rsplit("_", 1)[0] for k in keys)
@@ -387,12 +406,12 @@ total_new = sum(
     for res in ("10m", "20m")
 )
 with tqdm(
-    total=total_new,
-    desc="Pass 2 - extracting",
+    total=total_new, 
+    desc="Pass 2 - extracting", 
     unit="file"
-) as pbar:
-    for item_id in sel_by_item:
-        extract_item(item_id, pbar)
+) as pbar, \
+     ThreadPoolExecutor(max_workers=MAX_WORKERS) as ex:
+    list(ex.map(lambda i: extract_item(i, pbar), sel_by_item))
 print(f"\nDone: {total_new} new files in {OUT}/")
 
 if failures:
@@ -401,21 +420,3 @@ if failures:
           "so only the missing ones are retried.")
 elif (OUT / "failed.csv").exists():
     (OUT / "failed.csv").unlink()
-
-
-# ======================================================
-# preview of the first extracted polygon
-# ======================================================
-if PREVIEW and len(selected):
-    r = selected.iloc[0]
-    p10, p20 = out_path(r["name"], r["date"], "10m"), out_path(r["name"], r["date"], "20m")
-    if p10.exists() and p20.exists():
-        with rasterio.open(p10) as s:
-            rgb = s.read([3, 2, 1]).astype("float32")           # B04, B03, B02
-        with rasterio.open(p20) as s:
-            scl = s.read(s.count)                               # SCL is the last band
-        rgb = np.clip((rgb - 1000) / 10000 / 0.3, 0, 1).transpose(1, 2, 0)
-        fig, ax = plt.subplots(1, 2, figsize=(10, 5))
-        ax[0].imshow(rgb); ax[0].set_title(f"RGB (10 m) - {r['name']}")
-        ax[1].imshow(scl, cmap="tab20", vmin=0, vmax=11); ax[1].set_title("SCL (20 m)")
-        plt.show()

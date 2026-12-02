@@ -49,11 +49,15 @@ static bool writeIndexTiff(const std::string& path,
                     const double geoTransform[6],                 // copy from source raster
                     const char* projWkt)
 {
-    GDALAllRegister();
     GDALDriver* drv = GetGDALDriverManager()->GetDriverByName("GTiff");
     char** opts = nullptr;
-    opts = CSLSetNameValue(opts, "COMPRESS", "DEFLATE");
+    opts = CSLSetNameValue(opts, "COMPRESS", "ZSTD");
+    opts = CSLSetNameValue(opts, "ZSTD_LEVEL", "3");
+    opts = CSLSetNameValue(opts, "PREDICTOR", "3");        // float predictor, much better ratio on float data
     opts = CSLSetNameValue(opts, "TILED", "YES");
+    opts = CSLSetNameValue(opts, "BLOCKXSIZE", "256");
+    opts = CSLSetNameValue(opts, "BLOCKYSIZE", "256");
+    opts = CSLSetNameValue(opts, "NUM_THREADS", "2");      // GDAL compresses blocks in parallel
     opts = CSLSetNameValue(opts, "BIGTIFF", "IF_SAFER");
 
     GDALDataset* ds = drv->Create(path.c_str(), nx, ny, (int)VI::Count, GDT_Float32, opts);

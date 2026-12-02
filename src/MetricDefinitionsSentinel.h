@@ -6,7 +6,7 @@
     X(B02) /* Blue       :   492.3 nm - 492.7 nm */ \
     X(B03) /* Green      :   558.9 nm - 559.8 nm*/ \
     X(B04) /* Red        :   664.6 nm - 664.9 nm */ \
-    X(B08) /* NIR wide   :   832.8 nm - 832.9 nm */ 
+    X(B08) /* NIR wide   :   832.8 nm - 833.0 nm */ 
 #define SENTINEL_BANDS_20M(X) \
     X(B05) /* Red-edge 1 :   703.8 nm - 704.1 nm*/ \
     X(B06) /* Red-edge 2 :   739.1 nm - 740.5 nm*/ \
