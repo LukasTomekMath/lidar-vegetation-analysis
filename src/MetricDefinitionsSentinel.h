@@ -57,15 +57,15 @@ struct Pixel{
         constexpr double EPS = 1e-4;
 
 #define X(n) \
-    if (!std::isfinite(n) || n <= EPS) \
-        n = NAN;
-    SENTINEL_BANDS_10M(X)
-    X(B05)
-    X(B06)
-    X(B07)
-    X(B8A)
-    X(B11)
-    X(B12)
+        if (!std::isfinite(n) || n <= EPS) \
+            n = NAN;
+        SENTINEL_BANDS_10M(X)
+        X(B05)
+        X(B06)
+        X(B07)
+        X(B8A)
+        X(B11)
+        X(B12)
 #undef X
     }
 };

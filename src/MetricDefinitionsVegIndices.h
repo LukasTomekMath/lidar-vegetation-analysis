@@ -84,15 +84,7 @@ inline Pixel makePixel(const RasterData& r10, const RasterData& r20, size_t i10,
     SENTINEL_BANDS_20M(X)
 #undef X
 
-    const double s = p.SCL;
-    if (!std::isfinite(s) || (s != 4 && s != 5)) {
-#define X(name) p.name = NAN;
-        SENTINEL_BANDS_10M(X)
-        SENTINEL_BANDS_20M(X)
-#undef X
-    }
-
-    p.validateReflectance();
+    //p.validateReflectance();
 
     return p;
 }

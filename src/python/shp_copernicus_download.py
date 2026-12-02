@@ -28,9 +28,9 @@ DATE_START, DATE_END = "2023-10-21", "2023-10-22"
 EXPAND_STEP_DAYS = 5                        # widen the date window by this much on each side per round (0 = never expand)
 MAX_EXPAND_DAYS = 30                        # stop after this many days on each side
 
-MAX_WORKERS = 1                             # pass 2 - max parallel workers
+MAX_WORKERS = 6                             # pass 2 - max parallel workers
 
-LIMIT = 10                                # None = all polygons
+LIMIT = None                                # None = all polygons
 N_BEST = 1                                  # clearest scenes to extract per polygon
 MIN_COVERAGE = 0.90                         # polygon must be >= 90% covered by valid tile data
 MAX_CLOUD_PCT = 20                          # max % of INVALID_CLASSES in polygon
