@@ -130,6 +130,9 @@ private:
 
 	void normalizePoints();
 
+	// TODO Ema: implement this function to normalize points using bilinear interpolation
+	void normalizePointsBilin();
+
 	void redistributePoints();
 
 	void computeMetrics();

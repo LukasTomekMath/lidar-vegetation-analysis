@@ -505,6 +505,13 @@ void DataHandler::normalizePoints()
 
 }
 
+
+void DataHandler::normalizePointsBilin()
+{
+	//TODO Ema: tu sa naprogramuje nova normalizacia bodov, ktora bude pouzivat
+	// bilinearnu interpolaciu, aby sa ziskali presnejsie vysky bodov nad terenom
+}
+
 void DataHandler::redistributePoints()
 {
 	int nPixels = m_areaInfo.width * m_areaInfo.height;
