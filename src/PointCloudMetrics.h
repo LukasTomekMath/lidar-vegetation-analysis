@@ -130,7 +130,7 @@ private:
 
 	void normalizePoints();
 
-	// TODO Ema: implement this function to normalize points using bilinear interpolation
+	// TODO Ema: Tu naprogramujete novu normalizaciu bodov, ktora bude pouzivat bilinearnu interpolaciu
 	void normalizePointsBilin();
 
 	void redistributePoints();

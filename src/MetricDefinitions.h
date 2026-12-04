@@ -35,6 +35,7 @@
     X(CRR) /* Canopy Relief Ratio: (Hmean - Hmin) / (Hmax - Hmin); pri rovnosti extremov 0. */ \
     X(VCI) /* Index vertikalnej komplexnosti: entropia 10 tried / ln(10); trieda = int(9*z/Hmax). */ \
     X(Rumple) /* Pomer 3D plochy trojuholnikov z Hmax a susedov k ich horizontalnemu priemetu. */
+    //X(NRD) TODO Ema: pridat sem metriku, a potom treba doplnit jej vypocet, funkcia exportMetrics ju automaticky prida do exportovaneho TIFF
 
 namespace metrics
 {

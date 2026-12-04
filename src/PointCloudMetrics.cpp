@@ -505,7 +505,6 @@ void DataHandler::normalizePoints()
 
 }
 
-
 void DataHandler::normalizePointsBilin()
 {
 	//TODO Ema: tu sa naprogramuje nova normalizacia bodov, ktora bude pouzivat
@@ -860,6 +859,11 @@ void DataHandler::computeMetrics()
 				m_metrics[metrics::Rumple][idx] = 1.0;
 		}
 	}
+
+	// NRD (normalized relative density)
+	// TODO Ema: Sem doplnit vypocet NRD
+	// pouzit funkciu StatFunctions::pointsBetween
+
 
 	auto end = std::chrono::high_resolution_clock::now();
 	auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
