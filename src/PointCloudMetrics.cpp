@@ -60,7 +60,7 @@ bool DataHandler::performCalculation()
 	cleanVegetationBelowGround();
 	filterPointsHp02();
 	//cleanVegetationBelowGround();
-	normalizePoints();
+	normalizePoints();//TODO Ema: Tu pouzijete novu normalizaciu bodov, ktora bude pouzivat bilinearnu interpolaciu
 	filterPointsHp95();
 	auto normalization_end = std::chrono::high_resolution_clock::now();
 	m_output.normalizationTime = std::chrono::duration_cast<std::chrono::milliseconds>(normalization_end - normalization_start).count() / 1000.0;
